@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger — The Adding Machine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --body-green:#FBF6FB;
+    --body-green-deep:#F3E9F7;
+    --brass:#E893B3;
+    --brass-dim:#C96E92;
+    --paper:#FFF6F0;
+    --paper-line:#F3D9E6;
+    --ink:#4A2E5C;
+    --ink-dim:#9A80AC;
+    --coral:#FF7EA6;
+    --display-bg:#3B1F5C;
+    --display-text:#FCEFFF;
+    --key-bg:#FFFFFF;
+    --key-bg-hover:#F6ECFF;
+    --key-text:#4A2E5C;
+    --equals-1:#9B6BFF;
+    --equals-2:#6E3FE0;
+    --shadow-deep:0 30px 60px rgba(155, 107, 220, 0.28);
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, #FFD3E4 0%, transparent 45%),
+      radial-gradient(circle at 90% 15%, #D9C6FF 0%, transparent 45%),
+      radial-gradient(circle at 50% 100%, #C3E9FF 0%, transparent 55%),
+      linear-gradient(160deg, #FDEBF3 0%, #EFE6FB 55%, #E6F1FB 100%);
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 20px;
+  }
+
+  .stage{
+    display:flex;
+    align-items:flex-start;
+    gap:0;
+  }
+
+  /* ============ Machine body ============ */
+  .machine{
+    background:linear-gradient(160deg, var(--body-green) 0%, var(--body-green-deep) 100%);
+    border-radius:28px;
+    padding:26px 24px 28px;
+    width:340px;
+    box-shadow:var(--shadow-deep), inset 0 1px 0 rgba(255,255,255,0.6);
+    border:1px solid rgba(255,255,255,0.6);
+    position:relative;
+    z-index:2;
+  }
+
+  .brand{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:16px;
+    padding:0 2px;
+  }
+  .brand-name{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:17px;
+    letter-spacing:0.02em;
+    color:var(--ink);
+  }
+  .brand-model{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--brass-dim);
+  }
+
+  /* ============ Display ============ */
+  .display{
+    background:linear-gradient(155deg, var(--display-bg) 0%, #2A1447 100%);
+    border-radius:18px;
+    padding:18px 18px 14px;
+    margin-bottom:16px;
+    box-shadow:inset 0 2px 10px rgba(0,0,0,0.35), 0 10px 24px rgba(155,107,220,0.35);
+    text-align:right;
+    min-height:88px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    position:relative;
+    overflow:hidden;
+  }
+  .display::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:radial-gradient(circle at 90% -10%, rgba(255,255,255,0.10) 0%, transparent 50%);
+    pointer-events:none;
+  }
+  .display-expr{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:#C9A9F0;
+    min-height:16px;
+    letter-spacing:0.01em;
+    word-break:break-all;
+  }
+  .display-result{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:2.4rem;
+    color:var(--display-text);
+    line-height:1.15;
+    word-break:break-all;
+    font-variant-numeric:tabular-nums;
+  }
+  .mem-flag{
+    position:absolute;
+    top:10px; left:14px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.1em;
+    color:var(--brass);
+    opacity:0;
+    transition:opacity 0.2s ease;
+  }
+  .mem-flag.show{ opacity:1; }
+
+  /* ============ Memory row ============ */
+  .mem-row{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .mem-row button{
+    background:#FCEFFA;
+    border:1px solid var(--paper-line);
+    color:var(--brass-dim);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    padding:8px 0;
+    border-radius:10px;
+    cursor:pointer;
+    transition:all 0.18s ease;
+  }
+  .mem-row button:hover{ background:#FBDCEA; border-color:var(--brass); color:var(--ink); }
+  .mem-row button:active{ transform:scale(0.96); }
+
+  /* ============ Keypad ============ */
+  .keypad{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:10px;
+  }
+  .key{
+    background:var(--key-bg);
+    border:1px solid #F0E4FB;
+    border-radius:14px;
+    color:var(--key-text);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:17px;
+    font-weight:500;
+    padding:16px 0;
+    cursor:pointer;
+    position:relative;
+    overflow:hidden;
+    box-shadow:0 3px 0 #E9D9F7, inset 0 1px 0 rgba(255,255,255,0.7);
+    transition:transform 0.08s ease, box-shadow 0.08s ease, background 0.18s ease;
+  }
+  .key:hover{ background:var(--key-bg-hover); }
+  .key:active{
+    transform:translateY(3px);
+    box-shadow:0 0 0 #E9D9F7;
+  }
+
+  .key.fn{ color:var(--brass-dim); font-size:14px; background:#FCEFFA; }
+  .key.op{
+    background:linear-gradient(155deg, #FF9EBE 0%, var(--coral) 100%);
+    color:#fff;
+    border:none;
+    box-shadow:0 3px 0 #D94F79, inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .key.op:hover{ filter:brightness(1.05); }
+  .key.op:active{ box-shadow:0 0 0 #D94F79; }
+
+  .key.equals{
+    grid-column:span 2;
+    background:linear-gradient(155deg, var(--equals-1) 0%, var(--equals-2) 100%);
+    color:#fff;
+    border:none;
+    font-weight:600;
+    box-shadow:0 3px 0 #5A2FC2, inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .key.equals:hover{ filter:brightness(1.06); }
+  .key.equals:active{ box-shadow:0 0 0 #5A2FC2; }
+
+  .key.zero{ grid-column:span 2; }
+
+  .ripple{
+    position:absolute;
+    border-radius:50%;
+    background:rgba(255,255,255,0.35);
+    transform:scale(0);
+    animation:rip 0.5s ease-out forwards;
+    pointer-events:none;
+  }
+  @keyframes rip{ to{ transform:scale(3); opacity:0; } }
+
+  /* ============ Paper tape (history) ============ */
+  .tape-wrap{
+    width:220px;
+    margin-left:-14px;
+    padding-top:36px;
+    position:relative;
+    z-index:1;
+  }
+  .tape{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:0 0 6px 6px;
+    box-shadow:var(--shadow-deep);
+    padding:22px 16px 20px 30px;
+    max-height:520px;
+    overflow-y:auto;
+    clip-path:polygon(
+      0% 0%, 4% 3%, 8% 0%, 12% 3%, 16% 0%, 20% 3%, 24% 0%, 28% 3%, 32% 0%, 36% 3%,
+      40% 0%, 44% 3%, 48% 0%, 52% 3%, 56% 0%, 60% 3%, 64% 0%, 68% 3%, 72% 0%, 76% 3%,
+      80% 0%, 84% 3%, 88% 0%, 92% 3%, 96% 0%, 100% 3%, 100% 100%, 0% 100%
+    );
+  }
+  .tape-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    margin-bottom:14px;
+    padding-bottom:8px;
+    border-bottom:1px dashed var(--paper-line);
+  }
+  .tape-entry{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    padding:7px 0;
+    border-bottom:1px dashed var(--paper-line);
+    cursor:pointer;
+    transition:background 0.15s ease;
+  }
+  .tape-entry:hover{ background:rgba(0,0,0,0.03); }
+  .tape-entry .t-expr{ color:var(--ink-dim); font-size:11px; }
+  .tape-entry .t-result{ font-size:15px; font-weight:600; text-align:right; }
+  .tape-empty{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-dim);
+    text-align:center;
+    padding:30px 0;
+  }
+  .tape-clear{
+    margin-top:12px;
+    width:100%;
+    background:none;
+    border:1px solid var(--paper-line);
+    color:var(--ink-dim);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    padding:9px 0;
+    border-radius:6px;
+    cursor:pointer;
+    transition:all 0.2s ease;
+  }
+  .tape-clear:hover{ border-color:var(--coral); color:var(--coral); }
+
+  .tape::-webkit-scrollbar{ width:5px; }
+  .tape::-webkit-scrollbar-thumb{ background:var(--paper-line); border-radius:10px; }
+
+  .hint{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:rgba(244,239,226,0.35);
+    margin-top:18px;
+    letter-spacing:0.04em;
+  }
+
+  /* ============ Responsive ============ */
+  @media (max-width: 640px){
+    .stage{ flex-direction:column-reverse; align-items:center; gap:18px; }
+    .machine{ width:100%; max-width:360px; }
+    .tape-wrap{ width:100%; max-width:360px; margin-left:0; padding-top:0; }
+    .tape{ max-height:220px; clip-path:none; border-radius:12px; }
+  }
+</style>
+</head>
+<body>
+
+<div>
+  <div class="stage">
+
+    <div class="tape-wrap">
+      <div class="tape" id="tape">
+        <div class="tape-title">Calculation Log</div>
+        <div class="tape-empty" id="tapeEmpty">No entries yet —<br>your history prints here.</div>
+        <div id="tapeEntries"></div>
+      </div>
+      <button class="tape-clear" id="clearTape">Clear Log</button>
+    </div>
+
+    <div class="machine">
+      <div class="brand">
+        <span class="brand-name">Ledger</span>
+        <span class="brand-model">MODEL VII</span>
+      </div>
+
+      <div class="display">
+        <span class="mem-flag" id="memFlag">M</span>
+        <div class="display-expr" id="exprLine">&nbsp;</div>
+        <div class="display-result" id="resultLine">0</div>
+      </div>
+
+      <div class="mem-row">
+        <button data-mem="mc">MC</button>
+        <button data-mem="mr">MR</button>
+        <button data-mem="m-">M−</button>
+        <button data-mem="m+">M+</button>
+      </div>
+
+      <div class="keypad" id="keypad">
+        <button class="key fn" data-action="clear">AC</button>
+        <button class="key fn" data-action="del">DEL</button>
+        <button class="key fn" data-action="percent">%</button>
+        <button class="key op" data-op="÷">÷</button>
+
+        <button class="key" data-num="7">7</button>
+        <button class="key" data-num="8">8</button>
+        <button class="key" data-num="9">9</button>
+        <button class="key op" data-op="×">×</button>
+
+        <button class="key" data-num="4">4</button>
+        <button class="key" data-num="5">5</button>
+        <button class="key" data-num="6">6</button>
+        <button class="key op" data-op="−">−</button>
+
+        <button class="key" data-num="1">1</button>
+        <button class="key" data-num="2">2</button>
+        <button class="key" data-num="3">3</button>
+        <button class="key op" data-op="+">+</button>
+
+        <button class="key zero" data-num="0">0</button>
+        <button class="key" data-num=".">.</button>
+        <button class="key equals" data-action="equals">=</button>
+      </div>
+
+      <div class="hint">keyboard supported · try 12 × 8 + 4 =</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const exprLine = document.getElementById('exprLine');
+  const resultLine = document.getElementById('resultLine');
+  const memFlag = document.getElementById('memFlag');
+  const tapeEntries = document.getElementById('tapeEntries');
+  const tapeEmpty = document.getElementById('tapeEmpty');
+  const tapeBox = document.getElementById('tape');
+
+  let expression = "";   // what's shown on the small line, e.g. "12 × 8"
+  let current = "0";     // the live number being typed
+  let memory = 0;
+  let justEvaluated = false;
+
+  const opSymbols = { '÷':'/', '×':'*', '−':'-', '+':'+' };
+
+  function updateDisplay(){
+    exprLine.textContent = expression || '\u00A0';
+    resultLine.textContent = current;
+  }
+
+  function inputDigit(d){
+    if (justEvaluated){ current = "0"; expression = ""; justEvaluated = false; }
+    if (d === "." && current.includes(".")) return;
+    current = (current === "0" && d !== ".") ? d : current + d;
+    updateDisplay();
+  }
+
+  function inputOp(op){
+    if (justEvaluated){ justEvaluated = false; }
+    // if there's a pending unresolved chain, evaluate first
+    if (expression && !expression.trim().endsWith(current) && !expression.endsWith(' ')){
+      // no-op guard
+    }
+    expression = expression ? expression + " " + current + " " + op : current + " " + op;
+    current = "0";
+    updateDisplay();
+  }
+
+  function clearAll(){
+    expression = ""; current = "0"; justEvaluated = false;
+    updateDisplay();
+  }
+
+  function del(){
+    if (current.length > 1) current = current.slice(0, -1);
+    else current = "0";
+    updateDisplay();
+  }
+
+  function percent(){
+    current = String(parseFloat(current) / 100);
+    updateDisplay();
+  }
+
+  function safeEval(str){
+    const clean = str.replace(/[^0-9+\-*/. ]/g, '');
+    if (!clean.trim()) return NaN;
+    try {
+      // eslint-disable-next-line no-new-func
+      return Function('"use strict"; return (' + clean + ')')();
+    } catch(e){ return NaN; }
+  }
+
+  function formatResult(n){
+    if (!isFinite(n)) return "Error";
+    if (Number.isInteger(n)) return String(n);
+    return parseFloat(n.toFixed(8)).toString();
+  }
+
+  function equals(){
+    const full = expression ? expression + " " + current : current;
+    let evalStr = full;
+    for (const [sym, real] of Object.entries(opSymbols)) evalStr = evalStr.split(sym).join(real);
+    const value = safeEval(evalStr);
+    const resultStr = formatResult(value);
+
+    addTapeEntry(full, resultStr);
+
+    expression = full + " =";
+    current = resultStr;
+    justEvaluated = true;
+    updateDisplay();
+  }
+
+  function addTapeEntry(expr, result){
+    tapeEmpty.style.display = 'none';
+    const row = document.createElement('div');
+    row.className = 'tape-entry';
+    row.innerHTML = `<div class="t-expr">${expr} =</div><div class="t-result">${result}</div>`;
+    row.addEventListener('click', () => {
+      current = result; expression = ""; justEvaluated = true; updateDisplay();
+    });
+    tapeEntries.prepend(row);
+    tapeBox.scrollTop = 0;
+  }
+
+  document.getElementById('clearTape').addEventListener('click', () => {
+    tapeEntries.innerHTML = "";
+    tapeEmpty.style.display = 'block';
+  });
+
+  // ---- Memory ----
+  function updateMemFlag(){ memFlag.classList.toggle('show', memory !== 0); }
+
+  document.querySelectorAll('[data-mem]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.mem;
+      const val = parseFloat(current) || 0;
+      if (action === 'mc') memory = 0;
+      if (action === 'mr'){ current = String(memory); justEvaluated = true; }
+      if (action === 'm+') memory += val;
+      if (action === 'm-') memory -= val;
+      updateMemFlag();
+      updateDisplay();
+    });
+  });
+
+  // ---- Ripple + key handling ----
+  function ripple(e, el){
+    const circle = document.createElement('span');
+    const rect = el.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    circle.className = 'ripple';
+    circle.style.width = circle.style.height = size + 'px';
+    circle.style.left = (e.clientX ? e.clientX - rect.left - size/2 : rect.width/2 - size/2) + 'px';
+    circle.style.top = (e.clientY ? e.clientY - rect.top - size/2 : rect.height/2 - size/2) + 'px';
+    el.appendChild(circle);
+    setTimeout(() => circle.remove(), 500);
+  }
+
+  document.getElementById('keypad').addEventListener('click', (e) => {
+    const btn = e.target.closest('.key');
+    if (!btn) return;
+    ripple(e, btn);
+    if (btn.dataset.num !== undefined) inputDigit(btn.dataset.num);
+    else if (btn.dataset.op) inputOp(btn.dataset.op);
+    else if (btn.dataset.action === 'clear') clearAll();
+    else if (btn.dataset.action === 'del') del();
+    else if (btn.dataset.action === 'percent') percent();
+    else if (btn.dataset.action === 'equals') equals();
+  });
+
+  // ---- Keyboard support ----
+  const keyMap = { '/':'÷', '*':'×', '-':'−', '+':'+' };
+  document.addEventListener('keydown', (e) => {
+    if (/[0-9.]/.test(e.key)) inputDigit(e.key);
+    else if (keyMap[e.key]) inputOp(keyMap[e.key]);
+    else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); equals(); }
+    else if (e.key === 'Backspace') del();
+    else if (e.key === 'Escape') clearAll();
+    else if (e.key === '%') percent();
+  });
+
+  updateDisplay();
+</script>
+</body>
+</html>
